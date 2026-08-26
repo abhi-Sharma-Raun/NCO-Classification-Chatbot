@@ -38,7 +38,7 @@ async def get_db():
 
 
 #setting up checkpointer-database connection using psycopg and langgraph.Async version of PostgresSaver is being used here.
-DATABASE_URL_CHECKPOINTS = f'postgresql://{settings.checkpointer_db_username}:{settings.checkpointer_db_password}@{settings.checkpointer_db_host}:5432/{settings.checkpointer_db_dbname}'
+DATABASE_URL_CHECKPOINTS = f'postgresql://{settings.checkpointer_db_username}:{settings.checkpointer_db_password}@{settings.checkpointer_db_host}:6543/{settings.checkpointer_db_dbname}'
 checkpointer_pool = AsyncConnectionPool(
     conninfo=DATABASE_URL_CHECKPOINTS,
     open=False,
