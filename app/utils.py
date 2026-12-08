@@ -3,21 +3,34 @@ from langchain_groq import ChatGroq
 import chromadb
 from langchain_core.messages import BaseMessage, AIMessage, HumanMessage
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-from pathlib import Path
-from .config import settings, EMBEDDINGS_PATH
-import uuid
-from typing import List, Optional
-from .database import checkpointer_pool
 from chromadb.utils import embedding_functions
 from langchain_chroma import Chroma
 from chromadb.utils import embedding_functions
+import uuid
+from typing import List, Optional, Literal
+from .database import checkpointer_pool
+from .config import settings, EMBEDDINGS_PATH
 
 
+purpose = "app"
+def eval_app_helper(use = Literal["app", "eval"]):
+    """
+    This function is called by evaluation runners.So the purpose is set to "eval". by default it use app_key. 
+    """
+    global purpose
+    purpose = use
+
+if purpose=="use":
+    api_key = settings.groq_api_key
+else:
+    api_key = settings.groq_eval_api_key    
+    
 llm=ChatGroq(
-    model="llama-3.1-8b-instant",
+    model="openai/gpt-oss-20b",
     temperature=0.01,
     max_retries=3,
-    api_key=f"{settings.groq_api_key}"
+    api_key=api_key,
+    reasoning_effort="low"
 )
 
 client = chromadb.PersistentClient(EMBEDDINGS_PATH)

@@ -21,7 +21,6 @@ async def start_chat(input_details: schemas.Chat_input_schema, db: AsyncSession=
     thread_id=input_details.thread_id
     user_msg=input_details.user_message
     
-    time_started=time.time()
     uuid_session_id = utils.parse_uuid(session_id)
     uuid_thread_id = utils.parse_uuid(thread_id)
     
@@ -30,8 +29,14 @@ async def start_chat(input_details: schemas.Chat_input_schema, db: AsyncSession=
     if uuid_thread_id is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=schemas.INVALID_THREAD_ID_ERROR.model_dump())
     
-    stmt_read = select(models.ChatSession).where(models.ChatSession.session_id == uuid_session_id)
-    read_session = (await db.execute(stmt_read)).scalar_one_or_none()
+    try:
+        stmt_read = select(models.ChatSession).where(models.ChatSession.session_id == uuid_session_id).with_for_update()
+        read_session_exe = await db.execute(stmt_read)
+        read_session = read_session_exe.scalar_one_or_none()
+    except Exception as e:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.USER_DATABASE_ERROR.model_dump())
+
     if not read_session:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=schemas.INVALID_SESSION_ID_ERROR.model_dump())
     if read_session.thread_id!=uuid_thread_id:
@@ -42,41 +47,43 @@ async def start_chat(input_details: schemas.Chat_input_schema, db: AsyncSession=
     read_session.thread_last_used_at=datetime.now(ZoneInfo("UTC"))
     try:
         await db.commit()
-        time_ended=time.time()
-        print(f"Time taken to read and update session: {time_ended - time_started} seconds")
-    except:
+    except Exception as e:
         await db.rollback()
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.DATABASE_ERROR.model_dump())
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.USER_DATABASE_ERROR.model_dump())
     
 
-    config={"configurable": {"thread_id": thread_id}}
-    
+    config={"configurable": {"thread_id": thread_id}}   
     try:
         checkpoints = await utils.checkpointer.aget_tuple(config)
-        if checkpoints is not None:                  # If the thread already exists in checkpoints means it has been used before so that thread can't be used for start invoke in graph
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=schemas.START_THREAD_EXISTS_ERROR.model_dump())
-
-        result=await graph.graph.ainvoke(utils.generate_initial_state(user_msg), config=config, durability="exit")
-    except HTTPException:
-        raise
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.CHECKPOINTER_DATABASE_ERROR.model_dump(),)
+    if checkpoints is not None:                  # If the thread already exists in checkpoints means it has been used before so that thread can't be used for start invoke in graph
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=schemas.START_THREAD_EXISTS_ERROR.model_dump())
+    
+    try:
+        result=await graph.graph.ainvoke(utils.generate_initial_state(user_msg), config=config, durability="exit")      
     except Exception as e:
         print(f"Exception in starting chat: {e}")
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.CHEDKPOINTER_DATABASE_ERROR.model_dump())     
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.GRAPH_EXECUTION_ERROR.model_dump())     
         
     final_result=None  
     curr_status = None 
     if "__interrupt__" in result:
         final_result=result['__interrupt__'][0].value
         curr_status="MORE_INFO"
-    else:   # when MATCH_FOUND       
-        stmt_update = select(models.ChatSession).where(models.ChatSession.session_id == uuid_session_id).with_for_update()
-        result_update = await db.execute(stmt_update)
-        update_session = result_update.scalar_one_or_none()
+    else:   # when MATCH_FOUND   
+        try:    
+            stmt_update = select(models.ChatSession).where(models.ChatSession.session_id == uuid_session_id).with_for_update()
+            result_update = await db.execute(stmt_update)
+            update_session = result_update.scalar_one_or_none()
+        except Exception as e:
+            await db.rollback()
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.USER_DATABASE_ERROR.model_dump())
         
         if update_session is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=schemas.INVALID_SESSION_ID_ERROR.model_dump())
         if not update_session.is_active:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=schemas.CLOSED_THREAD_ERROR.model_dump())
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=schemas.CLOSED_THREAD_ERROR.model_dump())
 
         final_result=result['messages'][-1].content
         curr_status="MATCH_FOUND"
@@ -85,11 +92,14 @@ async def start_chat(input_details: schemas.Chat_input_schema, db: AsyncSession=
         update_session.thread_closed_at=datetime.now(ZoneInfo("UTC"))
         try:
             await db.commit()
-            checkpoints = await utils.checkpointer.aget_tuple(config)
-            if checkpoints is not None:    # If the thread exists then only delete it
-                await utils.checkpointer.adelete_thread(thread_id) 
         except Exception as e:
             await db.rollback()
-            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.DATABASE_ERROR.model_dump())
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.USER_DATABASE_ERROR.model_dump())
         
+        try:
+            checkpoints = await utils.checkpointer.aget_tuple(config)
+            if checkpoints is not None:    # If the thread exists then only delete it
+                await utils.checkpointer.adelete_thread(thread_id)           
+        except Exception as e:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.CHECKPOINTER_DATABASE_ERROR.model_dump())
     return {"result": final_result, "status": curr_status}

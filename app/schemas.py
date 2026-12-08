@@ -69,9 +69,13 @@ START_THREAD_EXISTS_ERROR=ErrorDetail(                               #raised whe
 USER_DATABASE_ERROR=ErrorDetail(
     detail = "DATABASE_ERROR", error_message = "There is some backend problem with user database. Please try after some time."
 )
-CHEDKPOINTER_DATABASE_ERROR=ErrorDetail(
+CHECKPOINTER_DATABASE_ERROR=ErrorDetail(
     detail = "DATABASE_ERROR", error_message = "There is some backend problem with checkpointer database. Please try after some time."
 )
 DATABASE_ERROR=ErrorDetail(                                         #This is a generic database error
     detail = "DATABASE_ERROR", error_message = "There is some backend problem with database. Please try after some time."
+)
+
+GRAPH_EXECUTION_ERROR = ErrorDetail(
+    detail = "Graph_Execution_Error", error_message="Graph execution Failed"
 )

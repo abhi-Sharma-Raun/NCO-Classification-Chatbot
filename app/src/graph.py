@@ -10,10 +10,10 @@ from . import schemas
 from .. import utils
 import uuid
 from langgraph.types import Command
+ 
 
-
-llm_expander=utils.llm.with_structured_output(schemas.EXPANDER_OUTPUT_JSON_SCHEMA, method="json_mode")
-llm_analyzer=utils.llm.with_structured_output(schemas.ANALYZER_OUTPUT_JSON_SCHEMA, method="json_mode")
+llm_expander=utils.llm.with_structured_output(schemas.ExpanderOutputSchema, method="json_schema", include_raw=False)
+llm_analyzer=utils.llm.with_structured_output(schemas.AnalyzerOutputSchema, method="json_schema", include_raw=False)
 
 
 class State(TypedDict):
@@ -25,10 +25,10 @@ class State(TypedDict):
     improved_search_count: Annotated[int, Field(description="This tells us if improved_search has been used before or not by Analyzer.")]=1
     
 async def expander_node(state: State):
-    exp_system_prompt=expander_prompt.expander_system_message
-    expander_msgs=[exp_system_prompt]+[HumanMessage(content = utils.make_final_message(state['messages']))]
+    expander_msgs=expander_prompt.expander_system_message
+    expander_msgs.append(HumanMessage(content = utils.make_final_message(state['messages'])))
     expander_raw_response=await llm_expander.ainvoke(expander_msgs)
-    expander_response=schemas.ExpanderOutput.model_validate(expander_raw_response)
+    expander_response=schemas.ExpanderOutputSchema.model_validate(expander_raw_response)
     return{                       # while return state modifications from this node
         "expander_analysis": expander_response,
         "retrieved_results": None,
@@ -59,7 +59,6 @@ async def retrieval_node(state: State):
 
     if state['improved_search']:
         results = utils.merge_retrieved_results(state['retrieved_results'], results)
-    
     return {
         "retrieved_results": results,
         "improved_search": False
@@ -94,7 +93,7 @@ async def analyzer_node(state: State):
     count=state['improved_search_count']
     
     analyzer_raw_result=await llm_analyzer.ainvoke(analyzer_formatted_messages)
-    analyzer_result=schemas.AnalyzerOutput.model_validate(analyzer_raw_result)
+    analyzer_result=schemas.AnalyzerOutputSchema.model_validate(analyzer_raw_result)
     if analyzer_result.status=="IMPROVED_SEARCH":
         improved_search=True
         count=count-1       
@@ -103,7 +102,6 @@ async def analyzer_node(state: State):
         "improved_search": improved_search,
         "improved_search_count": count            # It is decreased if improved_search 
         }
-       
     return {
         "messages": [AIMessage(content=analyzer_result.user_message)],
         "analyzer_response": analyzer_result,

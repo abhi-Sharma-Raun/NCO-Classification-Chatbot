@@ -18,10 +18,10 @@ async def lifespan(app: FastAPI):
     print("trying to create tables if not exists")
     await create_table_if_not_exists()
     await checkpointer_pool.open()
-    async with checkpointer_pool.connection() as conn:
+#    async with checkpointer_pool.connection() as conn:
         # We create a temporary saver just for the setup() call
-        temp_saver = AsyncPostgresSaver(conn)
-        await temp_saver.setup()
+#        temp_saver = AsyncPostgresSaver(conn)
+#        await temp_saver.setup()
     yield
     
     await checkpointer_pool.close()

@@ -1,0 +1,17 @@
+{
+  "examples": 100,
+  "category_counts": {
+    "clarification_resolution": 25,
+    "multi_step_clarification": 15,
+    "correction_and_revision": 25,
+    "terse_contextual_followup": 20,
+    "multi_role_primary_duty_unresolved": 5,
+    "unresolved_after_clarification": 5,
+    "insufficient_occupational_information": 5
+  },
+  "occupation_pair_groups": 30,
+  "max_user_turns": 3,
+  "resolved": 85,
+  "unresolved": 15,
+  "source_rows": 3448
+}

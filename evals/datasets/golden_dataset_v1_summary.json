@@ -1,0 +1,109 @@
+{
+  "dataset_id": "NCO_GOLDEN_DATASET_V1",
+  "filename": "golden_dataset_v1.jsonl",
+  "description": "Single-turn golden evaluation dataset for the NCO Classification Chatbot.",
+  "format": "JSONL; one independent evaluation example per line",
+  "total_examples": 100,
+  "language_distribution": {
+    "en-IN": 100
+  },
+  "category_distribution": {
+    "clear": 55,
+    "ambiguous": 15,
+    "incomplete": 15,
+    "misleading_title_duties_mismatch": 10,
+    "noisy_informal_clear": 5
+  },
+  "expected_decision_distribution": {
+    "MATCH_FOUND": 60,
+    "MORE_INFO": 40
+  },
+  "ambiguity_distribution": {
+    "true": 40,
+    "false": 60
+  },
+  "clarification_required_distribution": {
+    "true": 40,
+    "false": 60
+  },
+  "final_nco_code_count_distribution": {
+    "0": 40,
+    "1": 60
+  },
+  "retrieval_relevant_code_count_distribution": {
+    "0": 25,
+    "1": 60,
+    "2": 15
+  },
+  "schema": {
+    "top_level_fields": [
+      "id",
+      "category",
+      "language",
+      "input",
+      "ground_truth",
+      "retrieval",
+      "source"
+    ],
+    "input_fields": [
+      "job_description"
+    ],
+    "ground_truth_common_fields": [
+      "nco_codes",
+      "ambiguity",
+      "expected_decision",
+      "clarification_required"
+    ],
+    "optional_ground_truth_fields": [
+      "occupation_titles",
+      "candidate_nco_codes",
+      "candidate_occupation_titles",
+      "clarification_question",
+      "reason"
+    ],
+    "retrieval_fields": [
+      "relevant_codes"
+    ],
+    "source_fields": [
+      "dataset",
+      "grounding"
+    ]
+  },
+  "integrity_checks": {
+    "unique_ids": true,
+    "duplicate_id_count": 0,
+    "all_language_labels_are_en_IN": true,
+    "all_examples_have_input_job_description": true,
+    "all_examples_have_expected_decision": true
+  },
+  "source_metadata_missing_by_category": {
+    "ambiguous": 0,
+    "clear": 0,
+    "incomplete": 15,
+    "misleading_title_duties_mismatch": 10,
+    "noisy_informal_clear": 0
+  },
+  "empty_retrieval_relevant_codes_by_category": {
+    "ambiguous": 0,
+    "clear": 0,
+    "incomplete": 15,
+    "misleading_title_duties_mismatch": 10,
+    "noisy_informal_clear": 0
+  },
+  "recommended_evaluation": {
+    "decision": "Exact match on expected_decision.",
+    "final_classification": "For MATCH_FOUND examples, compare predicted NCO code sets with ground_truth.nco_codes using exact set match, precision, recall and F1.",
+    "candidate_retrieval": "For examples with retrieval.relevant_codes, compute Precision@K, Recall@K and MRR using the actual ranked retrieval results.",
+    "clarification": "Use an LLM judge for relevance, discriminative power, neutrality and clarity; do not require exact wording.",
+    "reasoning": "Use an LLM judge where a reference reason or ambiguity rationale is available; otherwise use human-reviewed rubric annotations."
+  },
+  "known_limitations_and_review_notes": [
+    "The dataset contains 100 single-turn examples; it is separate from the 100-example conversational dataset.",
+    "The 15 ambiguous examples contain two candidate NCO codes and titles; the incomplete and misleading-title categories generally do not provide explicit candidate-code sets.",
+    "The 15 incomplete and 10 misleading-title examples have no source.dataset metadata and no retrieval.relevant_codes entries in this version.",
+    "The 10 misleading-title examples include a reason field; the 15 incomplete examples do not.",
+    "Ambiguity labels and expected decisions should be manually reviewed before treating this as a benchmark-grade gold set.",
+    "The earlier annotation pattern for some ambiguous examples explicitly describes missing information in the query. Such wording can leak the intended ambiguity and should be revised before final benchmarking.",
+    "A code/title being present in the occupation catalogue does not by itself prove that it is the correct occupational interpretation of the query."
+  ]
+}

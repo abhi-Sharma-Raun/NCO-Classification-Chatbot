@@ -223,16 +223,8 @@ analyzer_system_message = SystemMessage(content="""
     
         
     ### OUTPUT FORMAT
-    You must output a valid JSON object:
-    {
-    "thought_process":"Phase 0 Premilinary Check: ... Phase 1 Faults: ... Phase 2 Anchor: ... Phase 3 Expander Check: ... Final Decision...",
-    "status": "MATCH_FOUND" | "MORE_INFO" | "IMPROVED_SEARCH",
-    "selected_code": "1234.5678" or ["2153.0500", "2153.0501"] (code or list of codes of the selected occupation(s) OR empty string if no occupation is selected),
-    "selected_title": "Official Title" OR ["Title A", "Title B"] (title or list of titles of the selected occupation(s) OR empty string if no occupation is selected),
-    "confidence_score": 0-10,
-    "system_directive": "CRITICAL DYNAMIC FIELD. If status is 'IMPROVED_SEARCH', this MUST contain the new Search Query. If status is 'MATCH_FOUND' or 'MORE_INFO', this contains a short technical reasoning summary.",
-    "user_message": "The final message to show the End User. If status is 'IMPROVED_SEARCH', return empty string \"\". If 'MATCH_FOUND', announce the result. If 'MORE_INFO', ask the clarification question."
-    }
+    ### OUTPUT FORMAT
+    You must output a valid object matching the AnalyzerOutput schema.
     Note: "Selected_code" and "Selected_title" fields may contain a list when multiple closely related occupations apply.
     """
 )
