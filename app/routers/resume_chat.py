@@ -50,15 +50,22 @@ async def resume_chat(input_details: schemas.Chat_input_schema, db: AsyncSession
 
     config={"configurable": {"thread_id": thread_id}}
     try:
-        checkpoints = await utils.checkpointer.aget_tuple(config)
+        checkpoints = await graph.checkpointer.aget_tuple(config)
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.CHECKPOINTER_DATABASE_ERROR.model_dump())
     if checkpoints is None:                  # If the thread doesn't exist in checkpoints means it hasn't been used before so that thread can't be used for resume in graph
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=schemas.RESUME_THREAD_NOT_FOUND_ERROR.model_dump())
     try:
-        result = await graph.graph.ainvoke(Command(resume=user_message), config=config, durability="exit")
+        result = await utils.resume_graph(user_message, config)
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.GRAPH_EXECUTION_ERROR.model_dump())
+        if isinstance(e, schemas.AppError):
+            if e.status_code in (429, 503):
+                raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=schemas.TOKEN_EXCEEDED_ERROR.model_dump())
+            elif e.status_code==500:
+                raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.CHECKPOINTER_DATABASE_ERROR.model_dump())
+        else:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.GRAPH_EXECUTION_ERROR.model_dump())     
+                
    
     final_result=None
     curr_status=None
@@ -89,9 +96,9 @@ async def resume_chat(input_details: schemas.Chat_input_schema, db: AsyncSession
             await db.rollback()
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.USER_DATABASE_ERROR.model_dump())
         try:
-            checkpoints = await utils.checkpointer.aget_tuple(config)
+            checkpoints = await graph.checkpointer.aget_tuple(config)
             if checkpoints is not None:    # If the thread exists then only delete it
-                await utils.checkpointer.adelete_thread(thread_id) 
+                await graph.checkpointer.adelete_thread(thread_id) 
         except Exception as e:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.CHECKPOINTER_DATABASE_ERROR.model_dump())
         

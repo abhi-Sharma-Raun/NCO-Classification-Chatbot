@@ -39,11 +39,11 @@ async def main():
     dataset = load_jsonl_dataset(conversation_dataset_path)
     output_dir = curr_dir.parent / "results"
     res_file_path = output_dir / "conversation_eval_traces.jsonl"
-    with res_file_path.open("r", encoding="utf-8") as file:
+    with res_file_path.open("r", encoding="utf-8") as file:          #TOKEN CONSTRAINTS: It is just so that i do not have to run already succeded evals again bsc of token constraints
         num_exmps_done = sum(1 for _ in file)
     dataset = dataset[num_exmps_done::]
     
-    eval_graph = build_evaluation_graph()
+    eval_graph = build_evaluation_graph(api_key=settings.groq_eval_api_key)
     graph_adapter = GraphAdapter(eval_graph)
     conv_judge = ConversationJudge(api_key = settings.groq_eval_api_key)
     

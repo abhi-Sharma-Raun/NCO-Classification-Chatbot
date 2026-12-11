@@ -271,7 +271,7 @@ class GraphAdapter:
     Adapts LangGraph outputs to a consistent conversational interface.
 
     Supports:
-    - Ordinary graph outputs containing analyzer_response.
+    - Ordinary graph outputs containing analyzer_analysis.
     - LangGraph interrupt outputs containing __interrupt__.
     - Conversation history carried between fresh graph invocations.
 
@@ -343,7 +343,7 @@ class GraphAdapter:
 
     @staticmethod
     def _extract_latest_ai_message(messages: list) -> str | None:
-        """Fallback when analyzer_response is unavailable."""
+        """Fallback when analyzer_analysis is unavailable."""
 
         for message in reversed(messages):
             if isinstance(message, AIMessage):
@@ -384,7 +384,7 @@ class GraphAdapter:
             # Reset per-invocation intermediate state.
             "expander_analysis": None,
             "retrieved_results": None,
-            "analyzer_response": None,
+            "analyzer_analysis": None,
             "improved_search": False,
             "improved_search_count": 1,
         }
@@ -411,7 +411,7 @@ class GraphAdapter:
             "messages": messages,
             "expander_analysis": raw_output.get("expander_analysis"),
             "retrieved_results": raw_output.get("retrieved_results"),
-            "analyzer_response": raw_output.get("analyzer_response"),
+            "analyzer_analysis": raw_output.get("analyzer_analysis"),
             "improved_search": raw_output.get("improved_search", False),
             "improved_search_count": raw_output.get(
                 "improved_search_count",
@@ -442,13 +442,13 @@ class GraphAdapter:
             }
 
         # Case 2: Ordinary graph output.
-        analyzer = raw_output.get("analyzer_response")
+        analyzer = raw_output.get("analyzer_analysis")
         if analyzer is None:
-            raise ValueError("Graph output contains neither a usable interrupt nor analyzer_response.")
+            raise ValueError("Graph output contains neither a usable interrupt nor analyzer_analysis.")
         status = cls._normalize_status(cls._get(analyzer, "status"))
         response = cls._get(analyzer, "user_message")
         if not isinstance(response, str) or not response.strip():
-            raise ValueError("analyzer_response.user_message is missing or empty.")
+            raise ValueError("analyzer_analysis.user_message is missing or empty.")
 
         if status not in {"MORE_INFO", "MATCH_FOUND"}:
             raise ValueError(f"Unexpected analyzer status: {status!r}")

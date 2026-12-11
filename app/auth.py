@@ -1,7 +1,7 @@
 from fastapi import Header, HTTPException, status
 from . import utils, schemas
 
-MISSING_HEADER_ERROR = schemas.ErrorDetail(detail="MISSING_HEADER", error_message="Session-Id header missing")
+MISSING_HEADER_ERROR = schemas.ErrorDetail(err_type="MISSING_HEADER", error_message="Session-Id header missing")
 
 def get_session_id(session_id: str | None = Header(default=None)):
     

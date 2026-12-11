@@ -3,10 +3,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from datetime import datetime
 from zoneinfo import ZoneInfo
+import traceback
 from ..src import graph
 from .. import models, schemas, utils, auth
+from ..src.utils import generate_initial_state
 from ..database import get_db
-import time
+
 
 
 router=APIRouter(
@@ -54,17 +56,24 @@ async def start_chat(input_details: schemas.Chat_input_schema, db: AsyncSession=
 
     config={"configurable": {"thread_id": thread_id}}   
     try:
-        checkpoints = await utils.checkpointer.aget_tuple(config)
+        checkpoints = await graph.checkpointer.aget_tuple(config)
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.CHECKPOINTER_DATABASE_ERROR.model_dump(),)
     if checkpoints is not None:                  # If the thread already exists in checkpoints means it has been used before so that thread can't be used for start invoke in graph
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=schemas.START_THREAD_EXISTS_ERROR.model_dump())
     
     try:
-        result=await graph.graph.ainvoke(utils.generate_initial_state(user_msg), config=config, durability="exit")      
+        initial_state = generate_initial_state(user_msg)
+        result = await utils.invoke_graph(initial_state, config)      
     except Exception as e:
-        print(f"Exception in starting chat: {e}")
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.GRAPH_EXECUTION_ERROR.model_dump())     
+        if isinstance(e, schemas.AppError):
+            if e.status_code in (429, 503):
+                raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=schemas.TOKEN_EXCEEDED_ERROR.model_dump())
+            elif e.status_code==500:
+                raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.CHECKPOINTER_DATABASE_ERROR.model_dump())
+        else:
+            traceback.print_exc()
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.GRAPH_EXECUTION_ERROR.model_dump())     
         
     final_result=None  
     curr_status = None 
@@ -77,6 +86,7 @@ async def start_chat(input_details: schemas.Chat_input_schema, db: AsyncSession=
             result_update = await db.execute(stmt_update)
             update_session = result_update.scalar_one_or_none()
         except Exception as e:
+            print(e)
             await db.rollback()
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.USER_DATABASE_ERROR.model_dump())
         
@@ -93,13 +103,16 @@ async def start_chat(input_details: schemas.Chat_input_schema, db: AsyncSession=
         try:
             await db.commit()
         except Exception as e:
+            print(e)
             await db.rollback()
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.USER_DATABASE_ERROR.model_dump())
         
         try:
-            checkpoints = await utils.checkpointer.aget_tuple(config)
+            checkpoints = await graph.checkpointer.aget_tuple(config)
             if checkpoints is not None:    # If the thread exists then only delete it
-                await utils.checkpointer.adelete_thread(thread_id)           
+                await graph.checkpointer.adelete_thread(thread_id)        
+               
         except Exception as e:
+            print(e)
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.CHECKPOINTER_DATABASE_ERROR.model_dump())
     return {"result": final_result, "status": curr_status}

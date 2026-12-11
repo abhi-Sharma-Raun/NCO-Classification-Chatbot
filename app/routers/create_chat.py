@@ -6,6 +6,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from .. import models, schemas, utils, auth
 from ..database import get_db
+from ..src.graph import checkpointer
 
 
 router = APIRouter(
@@ -31,7 +32,7 @@ async def new_chat(session_id: str = Depends(auth.get_session_id), db: AsyncSess
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=schemas.INVALID_SESSION_ID_ERROR.model_dump())
 
     old_thread_id=str(session.thread_id)   
-    was_active=session.is_active    
+    is_active=session.is_active    
     utc_now=datetime.now(ZoneInfo("UTC"))
     session.thread_id=uuid.uuid4()
     session.is_active=True
@@ -45,10 +46,10 @@ async def new_chat(session_id: str = Depends(auth.get_session_id), db: AsyncSess
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.USER_DATABASE_ERROR.model_dump())
     
     try:
-        checkpoints = await utils.checkpointer.aget_tuple({"configurable": {"thread_id": old_thread_id}})
-        if checkpoints is not None and was_active:          # If the old thread exists in checkpoints and is active then that old thread should be deleted
+        checkpoints = await checkpointer.aget_tuple({"configurable": {"thread_id": old_thread_id}})
+        if checkpoints is not None and is_active:          # If the old thread exists in checkpoints and is active then that old thread should be deleted
                                    #If the thread exists and the session is not active then that thread will be automatically deleted from checkpoints by time based cleanup
-            await utils.checkpointer.adelete_thread(old_thread_id)
+            await checkpointer.adelete_thread(old_thread_id)
     except Exception as e:
         print("connection problem")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=schemas.CHECKPOINTER_DATABASE_ERROR.model_dump())

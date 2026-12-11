@@ -13,7 +13,8 @@ class Settings(BaseSettings):
     database_region: str
     database_host: str
     database_name: str
-    groq_api_key: str
+    groq_app_api_key: str
+    gemini_app_api_key: str
     groq_eval_api_key: str
     langsmith_tracing: bool
     langsmith_endpoint: str
