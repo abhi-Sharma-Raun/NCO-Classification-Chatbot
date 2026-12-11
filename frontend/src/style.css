@@ -28,8 +28,7 @@ body {
 
 .chat-container {
     width: 100%;
-    /* 950px is a sweet spot for laptops: wide enough but not empty */
-    max-width: 950px; 
+    max-width: 1060px;
     background-color: var(--chat-bg);
     display: flex;
     flex-direction: column;
@@ -41,7 +40,7 @@ body {
 
 /* ---------- HEADER ---------- */
 .chat-header {
-    padding: 16px 24px;
+    padding: 18px 28px;
     border-bottom: 1px solid #e5e5e5;
     display: flex;
     justify-content: space-between;
@@ -51,21 +50,20 @@ body {
 }
 
 .chat-header h1 {
-    /* 1.3rem is standard readable heading size on laptops */
-    font-size: 1.3rem; 
+    font-size: 1.42rem; 
     font-weight: 600;
     margin: 0;
-    line-height: 1.2;
+    line-height: 1.25;
 }
 
 #new-chat-btn {
     background-color: white;
     border: 1.5px solid var(--primary-color);
     color: var(--primary-color);
-    padding: 8px 16px;
+    padding: 9px 18px;
     border-radius: 6px;
     cursor: pointer;
-    font-size: 0.9rem;
+    font-size: 0.96rem;
     font-weight: 500;
     transition: all 0.2s ease;
     white-space: nowrap; 
@@ -83,20 +81,19 @@ body {
 /* ---------- MESSAGES AREA ---------- */
 .messages-area {
     flex: 1;
-    /* Comfortable padding, not massive */
-    padding: 24px 30px; 
+    padding: 28px 36px; 
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 18px;
     -webkit-overflow-scrolling: touch; 
 }
 
 .message {
-    max-width: 80%; /* Keeps lines from getting hard to read */
-    font-size: 1rem; /* Standard 16px text */
-    line-height: 1.6;
-    padding: 12px 18px; 
+    max-width: 84%;
+    font-size: 1.08rem;
+    line-height: 1.65;
+    padding: 14px 20px; 
     border-radius: 12px;
     word-wrap: break-word;
 }
@@ -118,16 +115,34 @@ body {
     align-self: center;
     background-color: #fff3cd;
     color: #856404;
-    font-size: 0.9rem;
-    padding: 8px 14px;
+    font-size: 0.98rem;
+    padding: 10px 16px;
     border-radius: 8px;
-    max-width: 90%;
+    max-width: 92%;
     text-align: center;
+}
+
+.match-found-message {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.5;
+    padding: 14px 18px;
+    border-left: 4px solid #d97706;
+    background-color: #fef3c7;
+    color: #78350f;
+}
+
+.match-found-icon {
+    font-size: 1.45rem;
+    flex-shrink: 0;
 }
 
 /* ---------- INPUT AREA ---------- */
 .input-area {
-    padding: 20px 30px;
+    padding: 22px 36px;
     border-top: 1px solid #e5e5e5;
     background-color: white;
     position: relative;
@@ -142,10 +157,10 @@ body {
 
 #user-input {
     flex: 1;
-    padding: 14px 18px; 
+    padding: 15px 20px; 
     border: 1.5px solid #ccc;
     border-radius: 8px;
-    font-size: 1rem; 
+    font-size: 1.06rem; 
     outline: none;
     min-width: 0; 
     transition: border-color 0.2s ease;
@@ -159,10 +174,10 @@ body {
     background-color: var(--primary-color);
     color: white;
     border: none;
-    padding: 0 28px;
+    padding: 0 30px;
     border-radius: 8px;
     cursor: pointer;
-    font-size: 1rem;
+    font-size: 1.06rem;
     font-weight: 500;
     display: flex;
     align-items: center;
@@ -178,7 +193,6 @@ body {
 }
 
 /* ---------- LOADERS ---------- */
-/* ---------- LOADERS ---------- */
 #loading-indicator, #coldstart-indicator {
     position: absolute;
     /* Center it horizontally on all screens */
@@ -186,9 +200,9 @@ body {
     transform: translateX(-50%);
     
     /* Shape and Size */
-    padding: 10px 20px;
+    padding: 11px 22px;
     border-radius: 24px; /* Pill shape */
-    font-size: 0.95rem;  /* Readable size */
+    font-size: 1rem;
     font-weight: 600;
     background-color: white;
     
@@ -206,7 +220,7 @@ body {
 }
 
 #loading-indicator {
-    top: -60px; /* Positioned clearly above input */
+    top: -62px; /* Positioned clearly above input */
     color: var(--primary-color);
     /* Pulse animation to catch the eye */
     animation: slideUpFade 0.3s ease-out, pulseShadow 2s infinite;
@@ -223,7 +237,7 @@ body {
 }
 
 #coldstart-indicator {
-    top: -60px;
+    top: -62px;
     color: #d97706; /* Amber/Orange color to indicate waiting */
     border: 1px solid #fcd34d;
     background-color: #fffbeb;
@@ -233,7 +247,7 @@ body {
 /* Add an icon before the cold start text */
 #coldstart-indicator::before {
     content: "⏳"; 
-    font-size: 1.1rem;
+    font-size: 1.15rem;
 }
 
 /* Animations */
@@ -256,10 +270,14 @@ body {
 /* 1. LARGE MONITORS (Optional scaling for very big screens) */
 @media (min-width: 1600px) {
     .chat-container {
-        max-width: 1100px;
+        max-width: 1240px;
     }
     .message {
-        font-size: 1.05rem;
+        font-size: 1.15rem;
+        padding: 15px 22px;
+    }
+    .match-found-message {
+        font-size: 1.32rem;
     }
 }
 
@@ -276,12 +294,12 @@ body {
     }
 
     .chat-header h1 {
-        font-size: 1.15rem;
+        font-size: 1.22rem;
     }
 
     #new-chat-btn {
         padding: 8px 12px;
-        font-size: 0.85rem;
+        font-size: 0.9rem;
     }
 
     .messages-area {
@@ -290,9 +308,17 @@ body {
     }
 
     .message {
-        max-width: 88%; 
-        font-size: 0.95rem; /* Slightly smaller for mobile density */
-        padding: 10px 14px;
+        max-width: 90%; 
+        font-size: 1.02rem;
+        padding: 11px 15px;
+    }
+
+    .system-message {
+        font-size: 0.94rem;
+    }
+
+    .match-found-message {
+        font-size: 1.12rem;
     }
 
     .input-area {
@@ -301,18 +327,18 @@ body {
 
     #user-input {
         font-size: 16px; /* Important: Prevents iOS zoom */
-        padding: 12px;
+        padding: 13px;
     }
     
     #send-btn {
         padding: 0 20px;
-        font-size: 0.95rem;
+        font-size: 1rem;
     }
 
     #loading-indicator, #coldstart-indicator {
-        font-size: 0.85rem; /* Slightly smaller on mobile but still catchy */
+        font-size: 0.9rem;
         padding: 8px 16px;
-        top: -55px;
-        width: max-content; /* Ensure it wraps tightly around text */
+        top: -56px;
+        width: max-content;
     }
 }
